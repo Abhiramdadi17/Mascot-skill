@@ -12,6 +12,7 @@ Instead of generating images, the agent **authors explicit SVG geometry** using 
 - Limbs are polylines stroked twice (wide outline stroke + narrower fill stroke, round caps) — an outlined tube limb with zero path complexity
 - Flat colors only, no gradients or filters — each pose file is ~5 KB, dependency-free, and diffable line-by-line
 - Poses are derived by minimal diff from the neutral pose, so the set stays pixel-consistent and new poses are cheap to add later
+- Poses are authored with `id`'d body-part groups, so they **animate** (idle bob, blink, wave, walk, pose-to-pose transitions) with CSS/SMIL — without redrawing any geometry
 
 The result works anywhere SVG works: hero sections, empty states, 404 pages, docs assistants, README banners, stickers.
 
@@ -78,7 +79,8 @@ svg-mascot-creator/          ← the skill (install this folder)
 ├── SKILL.md                 ← workflow + construction rules
 └── references/
     ├── rig-anatomy.md       ← layer order, anchors, palette roles, pose recipes
-    └── example-poses/       ← canonical 6-pose reference character
+    ├── animation.md         ← CSS/SMIL recipes: bob, blink, wave, walk, transitions
+    └── example-poses/       ← canonical 6-pose reference + animated idle demo
 examples/
 └── barista/                 ← sample output generated purely from the skill
 ```
@@ -90,6 +92,13 @@ The barista above (`examples/barista/`) was produced by an agent following only 
 ## Customizing
 
 The construction rules live in `SKILL.md`; the exact coordinate map and pose recipes live in `references/rig-anatomy.md`. To bias the skill toward your own brand character, replace the SVGs in `references/example-poses/` with your character's poses — the skill instructs agents to treat the neutral pose there as the rig source of truth.
+
+## Animation
+
+Every pose is authored with `id`'d wrapper groups (`#mascot`, `#arm-near`, `#head`, `#eyes`, `#fx`, …), so the mascot can move **without redrawing any geometry** — you animate transforms on those groups, pivoting around the rig's fixed anchors. The skill covers idle loops (bob + blink), waving, walking in place, FX pulses, and pose-to-pose cross-fades, in both CSS (default, self-contained, respects `prefers-reduced-motion`) and SMIL.
+
+- Recipe library: [`svg-mascot-creator/references/animation.md`](svg-mascot-creator/references/animation.md)
+- Working demo: [`svg-mascot-creator/references/example-poses/01-neutral-animated.svg`](svg-mascot-creator/references/example-poses/01-neutral-animated.svg) — open it in a browser to see the idle loop (gentle bob, blink, head tilt, arm sway). The golden rule: **never animate path `d` values** — only transforms on wrapper groups.
 
 ## License
 

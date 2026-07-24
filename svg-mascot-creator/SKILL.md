@@ -35,6 +35,7 @@ Follow these non-negotiable construction rules — they are what make the pose s
 - **Fixed anchor points**: shoulders, hips, and neck coordinates are constants shared by every pose (in the reference: left shoulder ≈ (146,192), right shoulder ≈ (218,194), hips at the y=338 hip block). Arms and legs may only pivot from these anchors.
 - **Strict layer order** (back → front): shadow → hips → legs → shoes → torso → torso shade → hem → collar → drawstrings/props on chest → far arm → held prop (if any) → near arm → neck → ears → face → hair → facial features → glasses/accessories last. Keep this order identical in every file.
 - **Palette discipline**: define 10–18 named colors up front (skin, skin-dark, outfit, outfit-shade, sleeve, sleeve-outline, accent, ink, etc.) and reuse them verbatim across all poses. The accent color should appear in at least 3 places (e.g. drawstrings, badge stripe, spark FX).
+- **Animation-ready grouping** (do it now, it costs nothing): wrap the animatable parts in `id`'d `<g>` groups — `#mascot` (the whole body), `#arm-near`, `#arm-far`, `#head`, `#eyes`, `#fx` — and keep the ground `#shadow` *outside* `#mascot`. A `<g>` with no transform renders identically, so this never changes a static pose, but it's exactly what lets the mascot be animated later without redrawing anything. Full recipes: `references/animation.md`.
 
 ### 3. Derive the other poses by minimal diff
 
@@ -59,7 +60,20 @@ Pose recipes (arm path shapes, FX patterns, walking leg geometry) are in `refere
 
 - Name files `NN-posename.svg` (01-neutral, 02-waving, …).
 - Present all pose files plus a preview sheet (single PNG/HTML grid of all poses) so the user judges the set at a glance.
-- If the user asked for web integration, offer inline-SVG usage tips: the mascot inherits `currentColor` nowhere (all colors are literal), so recoloring for dark mode means a find-replace on hex values; idle animation (gentle bob, blink) can be added with CSS on wrapper `<g>` ids without changing geometry.
+- If the user asked for web integration, offer inline-SVG usage tips: the mascot inherits `currentColor` nowhere (all colors are literal), so recoloring for dark mode means a find-replace on hex values.
+
+### 6. Animate (optional, when the user wants motion)
+
+Because the rig has fixed anchors and the pose is already split into `id`'d groups, the mascot animates **without touching a single path** — you rotate/translate wrapper groups around their anchor. Never animate path `d` values.
+
+- **Idle loop** (most common ask): a slow whole-body bob on `#mascot`, a periodic blink on `#eyes`, and maybe a gentle head tilt or arm sway. This is the "it feels alive" default for a hero-section mascot.
+- **Wave / celebrate**: deliver the raised-arm pose (`02-waving`, `06-celebrating`) and oscillate `#arm-near`/`#fx` a few degrees around the shoulder anchor.
+- **Walk in place**: rotate `#leg-front`/`#leg-back` around their hip anchors with a two-beat body bob.
+- **Pose-to-pose** (e.g. neutral → waving on hover): stack two pose files and cross-fade opacity — never tween one path into another. The shared rig means only the arm appears to move.
+
+Default to **CSS in a `<style>` block inside the SVG** (self-contained, respects `prefers-reduced-motion`); use SMIL only when the target must animate as a bare `<img>` that strips `<style>`. Set each rotating group's pivot with `transform-box: view-box; transform-origin: <anchor-x>px <anchor-y>px`. Keep amplitudes subtle (bob ≤ 6px, idle sway ≤ 4°, head tilt ≤ 3°) and always add a `prefers-reduced-motion: reduce` block that stops all animation.
+
+`references/animation.md` has the full recipe library (bob, breathe, blink, wave, sway, head tilt, walk cycle, FX pulse, pose transitions, the SMIL equivalent, and a validation checklist). `references/example-poses/01-neutral-animated.svg` is a complete working idle-loop reference (bob + blink + head tilt + arm sway) built from the neutral pose — read it to see the grouping and `<style>` block in context.
 
 ## Extending an existing mascot
 
